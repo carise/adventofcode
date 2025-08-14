@@ -4,13 +4,11 @@
 //
 // I cobbled the code below from examples of how to read a file line-by-line (as an iterator),
 // as well as sample code to parse slices of the string.
-use std::fs::File;
-use std::path::Path;
-use std::io::{self, BufRead};
+use aoc2019::common;
 
-fn main() {
+pub fn solve() {
     let mut fuel_reqs_sum = 0;
-    if let Ok(lines) = read_lines("./input") {
+    if let Ok(lines) = common::read_lines("./input") {
         for line in lines {
             if let Ok(module) = line {
                 let mass: i32 = module.parse::<i32>().unwrap();
@@ -32,10 +30,4 @@ fn calculate_total_fuel(initial_mass: i32) -> i32 {
         total_fuel += mass;
     }
     return total_fuel;
-}
-
-fn read_lines<P>(filename: P) -> io::Result<io::Lines<io::BufReader<File>>>
-    where P: AsRef<Path>, {
-    let file = File::open(filename)?;
-    Ok(io::BufReader::new(file).lines())
 }

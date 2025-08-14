@@ -1,1 +1,1 @@
-My Advent of Code solutions
+# Notes

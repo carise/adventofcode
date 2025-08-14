@@ -10,7 +10,7 @@
 //   other - unknown, something went wrong
 use std::fs;
 
-fn main() {
+pub fn solve() {
     let output: i32 = 19690720; // 100*noun + verb is 6472, (noun, verb) is (64, 72)
     let intcode = fs::read_to_string("./input").expect("something went wrong");
 
