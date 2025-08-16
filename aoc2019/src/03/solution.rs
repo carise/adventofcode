@@ -10,8 +10,6 @@
 //  * For each intersection, calculate Manhattan distance.
 //  * Return minimum Manhattan distance.
 use aoc2019::common;
-use std::cmp;
-use std::collections::HashSet;
 use std::fmt;
 
 struct WireSegment {
@@ -31,126 +29,50 @@ impl fmt::Display for WireSegment {
     }
 }
 
-#[derive(Debug, PartialEq, Eq, Hash)]
-struct Point {
-    x: i32,
-    y: i32,
-}
-
-impl fmt::Display for Point {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "Point {{ x: {}, y: {}, }}", self.x, self.y)
-    }
-}
-
 pub fn solve() {
-    let mut point_sets = vec![];
+    let mut wire_segments = vec![];
     if let Ok(lines) = common::read_lines("./input") {
         for line in lines {
             if let Ok(wire) = line {
-                let points = explode_points(&wire);
-                point_sets.push(points);
+                wire_segments.push(get_wire_segments(&wire))
             }
         }
     }
-    let intersections = point_sets[0].intersection(&point_sets[1]);
-    let mut min_dist: i32 = -1;
-    for point in intersections {
-        if point.x == 0 && point.y == 0 {
-            continue;
-        }
-        let dist = point.x.abs() + point.y.abs();
-        if min_dist < 0 {
-            min_dist = dist;
-            continue;
-        }
-        println!("{point} => {dist}");
-        min_dist = cmp::min(min_dist, dist);
-    }
-    println!("{}", min_dist);
+
+    println!("{}", 0);
 }
 
-fn explode_points(wire: &str) -> HashSet<Point> {
-    let points_with_dir = wire.split(",").collect::<Vec<&str>>();
-    let mut points = HashSet::new();
+fn get_wire_segments(wire: &str) -> Vec<WireSegment> {
+    let mut segments = vec![];
+    let points = wire.split(",").collect::<Vec<&str>>();
     // assume the first point starts at (0,0)
     let mut prevx = 0;
     let mut prevy = 0;
-    for point in points_with_dir {
+    for point in points {
         let mut newx = prevx;
         let mut newy = prevy;
         let dir_code = point.chars().nth(0).unwrap();
         let value = &point[1..].parse::<i32>().unwrap();
         match dir_code {
-            'R' => {
-                newx = prevx + value;
-                for i in prevx..newx {
-                    let point = Point { x: i, y: prevy };
-                    points.insert(point);
-                }
-            }
-            'L' => {
-                newx = prevx - value;
-                for i in newx..prevx {
-                    let point = Point { x: i, y: prevy };
-                    points.insert(point);
-                }
-            }
-            'U' => {
-                newy = prevy + value;
-                for i in prevy..newy {
-                    let point = Point { x: prevx, y: i };
-                    points.insert(point);
-                }
-            }
-            'D' => {
-                newy = prevy - value;
-                for i in newy..prevy {
-                    let point = Point { x: prevx, y: i };
-                    points.insert(point);
-                }
-            }
+            'R' => newx += value,
+            'L' => newx -= value,
+            'U' => newy += value,
+            'D' => newy -= value,
             _ => panic!("Invalid code: {}", dir_code),
         };
+
+        let segment = WireSegment {
+            x0: prevx,
+            y0: prevy,
+            x1: newx,
+            y1: newy,
+        };
+        println!("{}", segment);
+        segments.push(segment);
 
         prevx = newx;
         prevy = newy;
     }
 
-    return points;
+    return segments;
 }
-
-// fn wire_segments(wire: &str) -> Vec<WireSegment> {
-//     let mut segments = vec![];
-//     let points = wire.split(",").collect::<Vec<&str>>();
-//     // assume the first point starts at (0,0)
-//     let mut prevx = 0;
-//     let mut prevy = 0;
-//     for point in points {
-//         let mut newx = prevx;
-//         let mut newy = prevy;
-//         let dir_code = point.chars().nth(0).unwrap();
-//         let value = &point[1..].parse::<i32>().unwrap();
-//         match dir_code {
-//             'R' => newx += value,
-//             'L' => newx -= value,
-//             'U' => newy += value,
-//             'D' => newy -= value,
-//             _ => panic!("Invalid code: {}", dir_code),
-//         };
-
-//         let segment = WireSegment {
-//             x0: prevx,
-//             y0: prevy,
-//             x1: newx,
-//             y1: newy,
-//         };
-//         println!("{}", segment);
-//         segments.push(segment);
-
-//         prevx = newx;
-//         prevy = newy;
-//     }
-
-//     return segments;
-// }

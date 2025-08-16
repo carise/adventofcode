@@ -7,6 +7,24 @@
 use aoc2019::common;
 
 pub fn solve() {
+    part1();
+    part2();
+}
+
+pub fn part1() {
+    let mut fuel_reqs_sum = 0;
+    if let Ok(lines) = common::read_lines("./input") {
+        for line in lines {
+            if let Ok(ok_line) = line {
+                let mass: i32 = ok_line.parse::<i32>().unwrap();
+                fuel_reqs_sum += (mass / 3) - 2;
+            }
+        }
+    }
+    println!("Part 1: {}", fuel_reqs_sum);
+}
+
+pub fn part2() {
     let mut fuel_reqs_sum = 0;
     if let Ok(lines) = common::read_lines("./input") {
         for line in lines {
@@ -16,7 +34,7 @@ pub fn solve() {
             }
         }
     }
-    println!("{}", fuel_reqs_sum);
+    println!("Part 2: {}", fuel_reqs_sum);
 }
 
 fn calculate_total_fuel(initial_mass: i32) -> i32 {
