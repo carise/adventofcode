@@ -10,13 +10,48 @@
 //  * For each intersection, calculate Manhattan distance.
 //  * Return minimum Manhattan distance.
 use aoc2019::common;
-use std::fmt;
+use std::{cmp, fmt};
+
+#[derive(Debug, PartialEq, Eq, Hash)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+impl fmt::Display for Point {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "Point {{ x: {}, y: {}, }}", self.x, self.y)
+    }
+}
+
+impl Point {
+    fn manhattan_distance(&self) -> i32 {
+        return self.x.abs() + self.y.abs();
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Orientation {
+    Horizontal,
+    Vertical,
+}
 
 struct WireSegment {
-    x0: i32,
-    y0: i32,
-    x1: i32,
-    y1: i32,
+    start: Point,
+    end: Point,
+}
+
+impl WireSegment {
+    fn orientation(&self) -> Orientation {
+        if self.start.x == self.end.x {
+            return Orientation::Vertical;
+        }
+        if self.start.y == self.end.y {
+            return Orientation::Horizontal;
+        }
+
+        panic!("Invalid WireSegment {}", self);
+    }
 }
 
 impl fmt::Display for WireSegment {
@@ -24,12 +59,17 @@ impl fmt::Display for WireSegment {
         write!(
             f,
             "WireSegment {{ x0: {}, y0: {}, x1: {}, y1: {} }}",
-            self.x0, self.y0, self.x1, self.y1
+            self.start.x, self.start.y, self.end.x, self.end.y
         )
     }
 }
 
 pub fn solve() {
+    part1();
+    part2();
+}
+
+pub fn part1() {
     let mut wire_segments = vec![];
     if let Ok(lines) = common::read_lines("./input") {
         for line in lines {
@@ -39,7 +79,43 @@ pub fn solve() {
         }
     }
 
-    println!("{}", 0);
+    // For each segment in wire 1, check all the perpendicular segments of wire 2.
+    // We can make this assumption because it's a 2-d grid and the codes provided
+    // in the input only change 1 direction at a time (either horizontal or vertical),
+    // and on top of that, there are no 2 adjacent points in the input that are in the
+    // same direction.
+    let wire1_segments = &wire_segments[0];
+    let wire2_segments = &wire_segments[1];
+
+    let mut min_dist: i32 = -1;
+
+    for i in 0..wire1_segments.len() {
+        if i >= wire1_segments.len() {
+            break;
+        }
+
+        for j in 0..wire2_segments.len() {
+            if j >= wire2_segments.len() {
+                println!("break j {}", j);
+                break;
+            }
+
+            let intersection_point = find_intersection(&wire1_segments[i], &wire2_segments[j]);
+            if intersection_point.is_some() {
+                let dist = intersection_point.unwrap().manhattan_distance();
+                if dist <= 0 {
+                    continue;
+                }
+                if min_dist <= 0 {
+                    min_dist = dist;
+                    continue;
+                }
+                min_dist = cmp::min(min_dist, dist);
+            }
+        }
+    }
+
+    println!("Part 1: {}", min_dist);
 }
 
 fn get_wire_segments(wire: &str) -> Vec<WireSegment> {
@@ -54,20 +130,17 @@ fn get_wire_segments(wire: &str) -> Vec<WireSegment> {
         let dir_code = point.chars().nth(0).unwrap();
         let value = &point[1..].parse::<i32>().unwrap();
         match dir_code {
-            'R' => newx += value,
-            'L' => newx -= value,
-            'U' => newy += value,
-            'D' => newy -= value,
+            'R' => newx = prevx + value,
+            'L' => newx = prevx - value,
+            'U' => newy = prevy + value,
+            'D' => newy = prevy - value,
             _ => panic!("Invalid code: {}", dir_code),
         };
 
         let segment = WireSegment {
-            x0: prevx,
-            y0: prevy,
-            x1: newx,
-            y1: newy,
+            start: Point { x: prevx, y: prevy },
+            end: Point { x: newx, y: newy },
         };
-        println!("{}", segment);
         segments.push(segment);
 
         prevx = newx;
@@ -75,4 +148,48 @@ fn get_wire_segments(wire: &str) -> Vec<WireSegment> {
     }
 
     return segments;
+}
+
+fn find_intersection(wire1: &WireSegment, wire2: &WireSegment) -> Option<Point> {
+    if wire1.orientation() == wire2.orientation() {
+        return None;
+    }
+
+    if wire1.orientation() == Orientation::Horizontal {
+        // wire2 should be vertical
+        // w2's x must be in wire1's (start.x, end.x)
+        // w1's y must be in wire2's start.y, end.y
+        if (wire1.start.x <= wire2.start.x && wire2.start.x <= wire1.end.x
+            || wire1.start.x >= wire2.start.x && wire2.start.x >= wire1.end.x)
+            && (wire2.start.y <= wire1.start.y && wire1.start.y <= wire2.end.y
+                || wire2.start.y >= wire1.start.y && wire1.start.y >= wire2.end.y)
+        {
+            return Some(Point {
+                x: wire2.start.x,
+                y: wire1.start.y,
+            });
+        }
+    }
+
+    if wire1.orientation() == Orientation::Vertical {
+        // wire2 should be horizontal
+        // w1's x must be in wire2's (start.x, end.x)
+        // w2's y must be in wire1's start.y, end.y
+        if (wire2.start.x <= wire1.start.x && wire1.start.x <= wire2.end.x
+            || wire2.start.x >= wire1.start.x && wire1.start.x >= wire2.end.x)
+            && (wire1.start.y <= wire2.start.y && wire2.start.y <= wire1.end.y
+                || wire1.start.y >= wire2.start.y && wire2.start.y >= wire1.end.y)
+        {
+            return Some(Point {
+                x: wire1.start.x,
+                y: wire2.start.y,
+            });
+        }
+    }
+
+    return None;
+}
+
+pub fn part2() {
+    println!("Part 2: {}", 0);
 }
