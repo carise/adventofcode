@@ -192,4 +192,7 @@ fn find_intersection(wire1: &WireSegment, wire2: &WireSegment) -> Option<Point> 
 
 pub fn part2() {
     println!("Part 2: {}", 0);
+    
+    // do same wire segment calculation but keep track of the index of the wire segment
+    // and then count the number of points along the way (extra method)
 }
