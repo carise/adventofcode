@@ -52,6 +52,17 @@ impl WireSegment {
 
         panic!("Invalid WireSegment {}", self);
     }
+
+    fn length(&self) -> i32 {
+        match self.orientation() {
+            Orientation::Horizontal => {
+                return (self.end.x - self.start.x).abs();
+            }
+            Orientation::Vertical => {
+                return (self.end.y - self.start.y).abs();
+            }
+        }
+    }
 }
 
 impl fmt::Display for WireSegment {
@@ -62,60 +73,6 @@ impl fmt::Display for WireSegment {
             self.start.x, self.start.y, self.end.x, self.end.y
         )
     }
-}
-
-pub fn solve() {
-    part1();
-    part2();
-}
-
-pub fn part1() {
-    let mut wire_segments = vec![];
-    if let Ok(lines) = common::read_lines("./input") {
-        for line in lines {
-            if let Ok(wire) = line {
-                wire_segments.push(get_wire_segments(&wire))
-            }
-        }
-    }
-
-    // For each segment in wire 1, check all the perpendicular segments of wire 2.
-    // We can make this assumption because it's a 2-d grid and the codes provided
-    // in the input only change 1 direction at a time (either horizontal or vertical),
-    // and on top of that, there are no 2 adjacent points in the input that are in the
-    // same direction.
-    let wire1_segments = &wire_segments[0];
-    let wire2_segments = &wire_segments[1];
-
-    let mut min_dist: i32 = -1;
-
-    for i in 0..wire1_segments.len() {
-        if i >= wire1_segments.len() {
-            break;
-        }
-
-        for j in 0..wire2_segments.len() {
-            if j >= wire2_segments.len() {
-                println!("break j {}", j);
-                break;
-            }
-
-            let intersection_point = find_intersection(&wire1_segments[i], &wire2_segments[j]);
-            if intersection_point.is_some() {
-                let dist = intersection_point.unwrap().manhattan_distance();
-                if dist <= 0 {
-                    continue;
-                }
-                if min_dist <= 0 {
-                    min_dist = dist;
-                    continue;
-                }
-                min_dist = cmp::min(min_dist, dist);
-            }
-        }
-    }
-
-    println!("Part 1: {}", min_dist);
 }
 
 fn get_wire_segments(wire: &str) -> Vec<WireSegment> {
@@ -190,9 +147,109 @@ fn find_intersection(wire1: &WireSegment, wire2: &WireSegment) -> Option<Point> 
     return None;
 }
 
+pub fn solve() {
+    part1();
+    part2();
+}
+
+pub fn part1() {
+    let mut wire_segments = vec![];
+    if let Ok(lines) = common::read_lines("./input") {
+        for line in lines {
+            if let Ok(wire) = line {
+                wire_segments.push(get_wire_segments(&wire))
+            }
+        }
+    }
+
+    // For each segment in wire 1, check all the perpendicular segments of wire 2.
+    // We can make this assumption because it's a 2-d grid and the codes provided
+    // in the input only change 1 direction at a time (either horizontal or vertical),
+    // and on top of that, there are no 2 adjacent points in the input that are in the
+    // same direction.
+    let wire1_segments = &wire_segments[0];
+    let wire2_segments = &wire_segments[1];
+
+    let mut min_dist: i32 = -1;
+
+    for i in 0..wire1_segments.len() {
+        for j in 0..wire2_segments.len() {
+            let intersection_point = find_intersection(&wire1_segments[i], &wire2_segments[j]);
+            if intersection_point.is_some() {
+                let dist = intersection_point.unwrap().manhattan_distance();
+                if dist <= 0 {
+                    continue;
+                }
+                if min_dist <= 0 {
+                    min_dist = dist;
+                    continue;
+                }
+                min_dist = cmp::min(min_dist, dist);
+            }
+        }
+    }
+
+    println!("Part 1: {}", min_dist);
+}
+
 pub fn part2() {
-    println!("Part 2: {}", 0);
-    
-    // do same wire segment calculation but keep track of the index of the wire segment
-    // and then count the number of points along the way (extra method)
+    let mut wire_segments = vec![];
+    if let Ok(lines) = common::read_lines("./input") {
+        for line in lines {
+            if let Ok(wire) = line {
+                wire_segments.push(get_wire_segments(&wire))
+            }
+        }
+    }
+
+    // For each segment in wire 1, check all the perpendicular segments of wire 2.
+    // We can make this assumption because it's a 2-d grid and the codes provided
+    // in the input only change 1 direction at a time (either horizontal or vertical),
+    // and on top of that, there are no 2 adjacent points in the input that are in the
+    // same direction.
+    let wire1_segments = &wire_segments[0];
+    let wire2_segments = &wire_segments[1];
+
+    let mut min_dist: i32 = -1;
+    let mut w1_length = 0;
+
+    for i in 0..wire1_segments.len() {
+        let mut w2_length = 0;
+        for j in 0..wire2_segments.len() {
+            let intersection_point = find_intersection(&wire1_segments[i], &wire2_segments[j]);
+            if intersection_point.is_some() {
+                let xy_point = intersection_point.unwrap();
+                let delta_x: i32;
+                let delta_y: i32;
+                // Calculate the delta between the segments' start and intersection
+                if wire1_segments[i].orientation() == Orientation::Horizontal {
+                    delta_x = abs_delta(wire1_segments[i].start.x, xy_point.x);
+                    delta_y = abs_delta(wire2_segments[j].start.y, xy_point.y);
+                } else {
+                    delta_x = abs_delta(wire2_segments[j].start.x, xy_point.x);
+                    delta_y = abs_delta(wire1_segments[i].start.y, xy_point.y);
+                }
+                let dist = w1_length + w2_length + delta_x + delta_y;
+                if min_dist <= 0 {
+                    min_dist = dist;
+                    continue;
+                }
+                min_dist = cmp::min(min_dist, dist);
+            }
+            w2_length += wire2_segments[j].length();
+        }
+        w1_length += wire1_segments[i].length();
+    }
+
+    println!("Part 2: {}", min_dist);
+}
+
+fn abs_delta(v1: i32, v2: i32) -> i32 {
+    let d_v: i32;
+    if v1 >= v2 {
+        d_v = (v1 - v2).abs();
+    } else {
+        d_v = (v2 - v1).abs();
+    }
+    return d_v;
 }
